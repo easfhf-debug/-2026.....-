@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>مونديال 2026 - نظام المزامنة</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root { --p: #d4af37; --bg: #0b0f1c; --c: #12182a; }
+    /* ثيمات الأدوار الـ 7 */
+    .t-1 { --p: #adff2f; --bg: #030712; } /* مجموعات */
+    .t-2 { --p: #3b82f6; --bg: #0f172a; } /* دور 32 */
+    .t-3 { --p: #a855f7; --bg: #1e1b4b; } /* دور 16 */
+    .t-4 { --p: #f97316; --bg: #431407; } /* دور 8 */
+    .t-5 { --p: #06b6d4; --bg: #083344; } /* دور 4 */
+    .t-6 { --p: #fbbf24; --bg: #1a1a1a; } /* النهائي */
+    .t-7 { --p: #94a3b8; --bg: #1e293b; } /* مركز 3 و 4 */
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+    body { background: var(--bg); color: #f0e6c5; transition: 0.5s; overflow-x: hidden; }
+    .app { width: 100%; max-width: 500px; margin: 0 auto; min-height: 100vh; padding-bottom: 80px; }
+
+    /* شريط الطقطقة العلوي */
+    #roast-bar { background: var(--p); color: #000; padding: 12px; font-weight: 900; text-align: center; display: none; position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+
+    /* شاشة الدخول */
+    #login-scr { position: fixed; inset: 0; background: var(--bg); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 25px; }
+    .card { background: var(--c); border-radius: 25px; padding: 25px; border: 1px solid var(--p); width: 100%; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    input, select, button { width: 100%; padding: 14px; margin: 10px 0; border-radius: 15px; border: 1px solid #2e3a4e; background: #0c101f; color: #fff; text-align: center; }
+    button { background: var(--p); color: #000; font-weight: 900; border: none; cursor: pointer; transition: 0.3s; }
+    button:active { transform: scale(0.95); }
+
+    /* القائمة السفلية */
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--c); display: flex; border-top: 1px solid #2e3a4e; z-index: 900; }
+    .nav-item { flex: 1; padding: 15px; text-align: center; font-size: 11px; font-weight: bold; opacity: 0.5; cursor: pointer; }
+    .nav-item.active { opacity: 1; color: var(--p); border-top: 3px solid var(--p); }
+
+    .sec { display: none; padding: 20px; animation: fadeIn 0.3s; }
+    .sec.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* كروت الترتيب والمباريات */
+    .item-card { background: var(--c); border-radius: 20px; padding: 15px; margin-bottom: 12px; display: flex; align-items: center; gap: 12px; border-right: 5px solid var(--p); cursor: pointer; }
+    .avatar { width: 45px; height: 45px; border-radius: 50%; border: 2px solid var(--p); object-fit: cover; }
+    .badge-gold { color: #fbbf24; font-weight: 900; }
+
+    /* واجهة الملف الشخصي */
+    #profile-ovl { display: none; position: fixed; inset: 0; background: var(--bg); z-index: 1500; padding: 30px; text-align: center; }
+
+    /* الإدارة */
+    .admin-panel { background: rgba(255,255,255,0.03); padding: 15px; border-radius: 20px; border: 1px dashed var(--p); }
+  </style>
+</head>
+<body id="main-body" class="t-1">
+
+<div id="roast-bar"></div>
+
+<div id="login-scr">
+  <div class="card">
+    <h1 style="color:var(--p); margin-bottom:10px;">كأس العالم 2026 🏆</h1>
+    <div id="first-time-inputs">
+      <input type="text" id="user-name" placeholder="اسمك المستعار">
+      <input type="text" id="user-avatar" placeholder="رابط صورتك الشخصية">
+    </div>
+    <input type="password" id="user-code" placeholder="الرمز المخصص لك">
+    <button onclick="doLogin()">دخول للملعب ⚽</button>
+    <p style="font-size:0.7rem; color:#b9a577; margin-top:10px;">الرمز "1" مخصص للمشرف</p>
+  </div>
+</div>
+
+<div class="app">
+  <div id="sec-rank" class="sec active">
+    <h3 style="margin-bottom:15px;">🏅 جدول الترتيب</h3>
+    <div id="rank-content">
+       <div class="item-card" onclick="showProfile('مونو 🐒', 0, '0%', '', 'أنا قرد 365.. من يقدر يكسر نقاطي؟')">
+          <span class="badge-gold">1</span>
+          <div style="font-size:30px;">🐒</div>
+          <div style="flex-grow:1"><b>مونو (القرد)</b></div>
+          <div style="font-weight:900" id="mono-points-val">0</div>
+       </div>
+    </div>
+  </div>
+
+  <div id="sec-matches" class="sec">
+    <h3 style="margin-bottom:15px;">📅 جدول المباريات</h3>
+    <div id="match-content"></div>
+  </div>
+
+  <div id="sec-admin" class="sec">
+    <div class="admin-panel">
+      <h3>⚙️ لوحة المشرف</h3>
+      <label>اختيار ثيم المرحلة:</label>
+      <select onchange="changeTheme(this.value)">
+        <option value="t-1">المجموعات (أخضر)</option>
+        <option value="t-2">دور 32 (أزرق)</option>
+        <option value="t-3">دور 16 (بنفسجي)</option>
+        <option value="t-4">دور 8 (برتقالي)</option>
+        <option value="t-5">نصف النهائي (سماوي)</option>
+        <option value="t-6">النهائي (ذهبي)</option>
+        <option value="t-7">مركز 3 و 4 (رمادي)</option>
+      </select>
+
+      <label>رسالة طقطقة 📢:</label>
+      <input type="text" id="roast-text" placeholder="مونو كبّس على الكل! 😂">
+      <button onclick="pushRoast()">نشر للكل</button>
+
+      <hr style="opacity:0.1; margin:15px 0;">
+      <label>إضافة مباراة جديدة:</label>
+      <input type="text" id="m-t1" placeholder="الفريق 1 + إيموجي العلم">
+      <input type="text" id="m-t2" placeholder="الفريق 2 + إيموجي العلم">
+      <input type="text" id="m-time" placeholder="وقت المباراة">
+      <button onclick="pushMatch()" style="background:#fff">إضافة ✅</button>
+    </div>
+  </div>
+
+  <div class="nav">
+    <div class="nav-item active" onclick="navTo('sec-rank', this)">الترتيب</div>
+    <div class="nav-item" onclick="navTo('sec-matches', this)">المباريات</div>
+    <div class="nav-item" id="admin-nav" style="display:none; color:red;" onclick="navTo('sec-admin', this)">الإدارة</div>
+  </div>
+</div>
+
+<div id="profile-ovl">
+  <button onclick="closeProfile()" style="width:auto; padding:5px 20px;">← رجوع</button>
+  <div style="margin-top:50px">
+    <img id="p-img" src="" class="avatar" style="width:100px; height:100px; border-width:4px;">
+    <h2 id="p-name" style="margin:10px 0;">الاسم</h2>
+    <div id="p-pts" style="color:var(--p); font-weight:900; font-size:1.4rem;">النقاط: 0</div>
+    <div class="card" style="text-align:right; margin-top:20px;">
+       <b>رسالة المشرف:</b><br>
+       <i id="p-msg" style="color:#ff4d4d"></i>
+       <hr style="opacity:0.1; margin:10px 0;">
+       <b>آخر التوقعات:</b><br>
+       <span id="p-history" style="font-size:0.8rem; opacity:0.7;">لا يوجد توقعات حالياً.</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  // نظام "المزامنة" البسيط عبر LocalStorage (للتجربة) 
+  // ملاحظة: لجعل العيال يدخلون معك من جوالات مختلفة، تحتاج رفع الكود على موقع.
+  
+  let currentUser = null;
+
+  function doLogin() {
+    const name = document.getElementById('user-name').value;
+    const code = document.getElementById('user-code').value;
+    const img = document.getElementById('user-avatar').value;
+
+    if (code === '1') { // دخول المشرف
+      currentUser = { name: "المشرف", isAdmin: true };
+      document.getElementById('login-scr').style.display = 'none';
+      document.getElementById('admin-nav').style.display = 'block';
+    } else if (localStorage.getItem('wc_user_' + code)) {
+      // لاعب مسجل مسبقاً
+      currentUser = JSON.parse(localStorage.getItem('wc_user_' + code));
+      document.getElementById('login-scr').style.display = 'none';
+    } else if (name && code) {
+      // تسجيل جديد
+      currentUser = { name, avatar: img, code, points: 0 };
+      localStorage.setItem('wc_user_' + code, JSON.stringify(currentUser));
+      document.getElementById('login-scr').style.display = 'none';
+      renderUserOnBoard(currentUser);
+    } else {
+      alert("تأكد من كتابة الاسم والرمز!");
+    }
+  }
+
+  function navTo(id, el) {
+    document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    el.classList.add('active');
+  }
+
+  function changeTheme(v) {
+    document.getElementById('main-body').className = v;
+  }
+
+  function pushRoast() {
+    const txt = document.getElementById('roast-text').value;
+    const bar = document.getElementById('roast-bar');
+    bar.innerText = txt;
+    bar.style.display = 'block';
+    setTimeout(() => bar.style.display = 'none', 10000);
+  }
+
+  function pushMatch() {
+    const t1 = document.getElementById('m-t1').value;
+    const t2 = document.getElementById('m-t2').value;
+    const time = document.getElementById('m-time').value;
+    const cont = document.getElementById('match-content');
+    cont.innerHTML += `
+      <div class="item-card" style="justify-content:space-between; border-left:5px solid var(--p); border-right:none;">
+        <span>${t1}</span>
+        <b style="color:var(--p)">${time}</b>
+        <span>${t2}</span>
+      </div>`;
+  }
+
+  function renderUserOnBoard(u) {
+    const cont = document.getElementById('rank-content');
+    cont.innerHTML += `
+      <div class="item-card" onclick="showProfile('${u.name}', '${u.points}', '0%', '${u.avatar}', '')">
+        <span>3</span>
+        <img src="${u.avatar || 'https://i.pravatar.cc/100'}" class="avatar">
+        <div style="flex-grow:1"><b>${u.name}</b></div>
+        <div style="font-weight:900">${u.points}</div>
+      </div>`;
+  }
+
+  function showProfile(n, p, a, i, m) {
+    document.getElementById('p-name').innerText = n;
+    document.getElementById('p-pts').innerText = `النقاط: ${p} | الدقة: ${a}`;
+    document.getElementById('p-img').src = i || 'https://i.pravatar.cc/100?u='+n;
+    document.getElementById('p-msg').innerText = m || "رسالة خاصة من المشرف لهذا اللاعب.";
+    document.getElementById('profile-ovl').style.display = 'block';
+  }
+
+  function closeProfile() {
+    document.getElementById('profile-ovl').style.display = 'none';
+  }
+</script>
+
+</body>
+</html>
